@@ -42,7 +42,10 @@ class HandleInertiaRequests extends Middleware
                 'wordmark' => config('brand.wordmark'),
                 'instagram' => config('brand.instagram'),
                 'legal' => config('brand.legal'),
+                'website' => config('brand.website'),
             ],
+            // inside the TIAMO app (Capacitor appends "TiamoApp/ios|android" to the user agent)
+            'isApp' => fn () => str_contains((string) $request->userAgent(), 'TiamoApp/'),
             'locale' => fn () => app()->getLocale(),
             // public websocket settings, read at runtime so one build fits every host
             'realtime' => fn () => config('broadcasting.default') === 'reverb' ? [

@@ -1,4 +1,5 @@
 <script setup>
+import AppTabBar from '@/Components/AppTabBar.vue';
 import Wordmark from '@/Components/Wordmark.vue';
 import { t } from '@/lib/i18n';
 import { usePage } from '@inertiajs/vue3';
@@ -7,7 +8,8 @@ const page = usePage();
 </script>
 
 <template>
-    <div class="min-h-dvh">
+    <!-- app: --tabbar lifts bottom bars (pay button) above the tab bar -->
+    <div class="min-h-dvh" :class="{ 'app-shell': page.props.isApp }">
         <div class="trikolore h-2" aria-hidden="true"></div>
         <header class="mx-auto flex max-w-xl items-center justify-between px-4 pt-4">
             <Wordmark class="text-2xl text-carbone" />
@@ -26,5 +28,9 @@ const page = usePage();
             <a :href="page.props.brand.legal.imprint_url" class="underline">{{ t('Impressum') }}</a>
             <a :href="page.props.brand.legal.privacy_url" class="underline">{{ t('Datenschutz') }}</a>
         </footer>
+        <template v-if="page.props.isApp">
+            <div class="h-[var(--tabbar)]" aria-hidden="true"></div>
+            <AppTabBar />
+        </template>
     </div>
 </template>

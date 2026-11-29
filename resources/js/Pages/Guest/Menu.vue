@@ -167,7 +167,7 @@ function submit(method) {
                 </ul>
             </section>
 
-            <div v-if="cart.count.value > 0 && live.open" class="fixed inset-x-0 bottom-0 z-10 bg-crema/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
+            <div v-if="cart.count.value > 0 && live.open" class="fixed inset-x-0 bottom-[var(--tabbar)] z-10 bg-crema/95 px-4 pt-3 pb-[max(1rem,calc(env(safe-area-inset-bottom)-var(--tabbar)))] backdrop-blur">
                 <button
                     type="button"
                     class="mx-auto block h-14 w-full max-w-xl rounded-full bg-rosso text-lg font-extrabold text-white"

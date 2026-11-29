@@ -63,6 +63,14 @@ body {
 }
 
 /* Tailwind 4 dropped the pointer cursor on buttons; on a desktop everything tappable should show it */
+/* TIAMO app: height of the bottom tab bar, 0 on the web */
+:root {
+    --tabbar: 0px;
+}
+.app-shell {
+    --tabbar: calc(4rem + env(safe-area-inset-bottom));
+}
+
 @layer base {
     button:not(:disabled),
     [role='button']:not([aria-disabled='true']),

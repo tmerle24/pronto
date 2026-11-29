@@ -91,5 +91,10 @@
     "Wir sagen dir Bescheid, sobald deine Pizza fertig ist.": "We will let you know as soon as your pizza is ready.",
     "Bitte wähl eine Abholzeit.": "Please choose a pickup time.",
     "Diese Abholzeit gibt es nicht mehr. Bitte wähl eine andere.": "This pickup time is no longer available. Please choose another one.",
-    "Diese Abholzeit ist leider schon voll. Bitte wähl eine andere.": "Sorry, this pickup time is already full. Please choose another one."
+    "Diese Abholzeit ist leider schon voll. Bitte wähl eine andere.": "Sorry, this pickup time is already full. Please choose another one.",
+    "Start": "Home",
+    "Bestellen": "Order",
+    "Termine": "Dates",
+    "Magazin": "Magazine",
+    "App-Navigation": "App navigation"
 }
