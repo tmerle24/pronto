@@ -162,7 +162,21 @@ onUnmounted(() => {
             <p class="font-display text-[8rem] leading-none font-black text-rosso" aria-live="polite">{{ order.number }}</p>
             <p class="label-caps mt-2" :class="order.status === 'ready' ? 'text-basilico' : 'text-carbone'">{{ statusText }}</p>
 
-            <div v-if="wait && open" class="mt-4 rounded-card bg-raised p-4" aria-live="polite">
+            <div v-if="order.pickup_at && order.status !== 'picked_up'" class="mt-4 rounded-card bg-raised p-4">
+                <p class="label-caps text-grigio">{{ t('Abholung') }}</p>
+                <p class="font-display text-3xl font-bold">{{ order.pickup_label }}</p>
+                <a
+                    v-if="order.pickup_address"
+                    :href="`https://maps.google.com/?q=${encodeURIComponent(order.pickup_address)}`"
+                    target="_blank"
+                    rel="noopener"
+                    class="mt-1 inline-block py-1 text-carbone underline"
+                >
+                    {{ order.pickup_address }}
+                </a>
+            </div>
+
+            <div v-else-if="wait && open" class="mt-4 rounded-card bg-raised p-4" aria-live="polite">
                 <p class="font-display text-3xl font-bold">{{ waitLabel(wait) }}</p>
                 <p class="text-grigio">{{ aheadLabel(wait.ahead) }}</p>
             </div>
@@ -172,7 +186,8 @@ onUnmounted(() => {
             </p>
 
             <template v-if="open">
-                <p class="mt-6 text-lg">{{ t('Lass diese Seite offen. Wir klingeln, wenn deine Pizza fertig ist.') }}</p>
+                <p v-if="order.pickup_at" class="mt-6 text-lg">{{ t('Wir sagen dir Bescheid, sobald deine Pizza fertig ist.') }}</p>
+                <p v-else class="mt-6 text-lg">{{ t('Lass diese Seite offen. Wir klingeln, wenn deine Pizza fertig ist.') }}</p>
 
                 <button
                     v-if="!soundOn"

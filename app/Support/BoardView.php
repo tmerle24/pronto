@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\OrderStatus;
 use App\Models\Event;
 use App\Models\Order;
+use Carbon\CarbonImmutable;
 
 /** Pickup display: numbers only, no personal data, no order contents. */
 final class BoardView
@@ -14,7 +15,7 @@ final class BoardView
      */
     public static function make(Event $event): array
     {
-        $orders = Order::query()->where('event_id', $event->id)->inQueue()->get(['pickup_number', 'status']);
+        $orders = Order::query()->where('event_id', $event->id)->inQueue()->dueBy(CarbonImmutable::now()->endOfDay())->get(['pickup_number', 'status']);
 
         $numbers = fn (array $statuses) => array_values($orders
             ->filter(fn (Order $o) => in_array($o->status, $statuses, true))

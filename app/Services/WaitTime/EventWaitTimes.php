@@ -5,6 +5,7 @@ namespace App\Services\WaitTime;
 use App\Enums\OrderStatus;
 use App\Models\Event;
 use App\Models\Order;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,6 +27,7 @@ final class EventWaitTimes
         $this->open = Order::query()
             ->where('event_id', $event->id)
             ->whereNotNull('queued_at')
+            ->dueBy(CarbonImmutable::now()->endOfDay())
             ->whereIn('status', [OrderStatus::New, OrderStatus::InProgress])
             ->orderBy('queued_at')
             ->orderBy('id')

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Events\Tables;
 
+use App\Enums\EventKind;
 use App\Models\Event;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -17,6 +18,7 @@ class EventsTable
             ->defaultSort('starts_on', 'desc')
             ->columns([
                 TextColumn::make('name')->label('Event')->searchable()->description(fn (Event $e) => $e->location),
+                TextColumn::make('kind')->label('Art')->formatStateUsing(fn (EventKind $state) => $state->label()),
                 TextColumn::make('starts_on')->label('Von')->date('d.m.Y')->sortable(),
                 TextColumn::make('ends_on')->label('Bis')->date('d.m.Y'),
                 IconColumn::make('is_active')->label('Aktiv')->boolean(),

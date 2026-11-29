@@ -70,13 +70,22 @@ function projected(card) {
     return { ...card, status, cash_open: cashOpen };
 }
 
-const view = computed(() => [...cards.values()].map(projected));
+// pickup orders for later days arrive live, but belong to their own day
+function isDueToday(order) {
+    if (!order.pickup_at) return true;
+    const endOfToday = new Date(now.value);
+    endOfToday.setHours(23, 59, 59, 999);
+    return new Date(order.pickup_at) <= endOfToday;
+}
+
+const view = computed(() => [...cards.values()].filter(isDueToday).map(projected));
 const columns = computed(() =>
     COLUMNS.map((column) => ({
         ...column,
         orders: view.value
             .filter((o) => o.status === column.status)
-            .sort((a, b) => (a.queued_at < b.queued_at ? -1 : 1)),
+            // pickup orders by pickup time, market orders by arrival
+            .sort((a, b) => ((a.pickup_at ?? a.queued_at) < (b.pickup_at ?? b.queued_at) ? -1 : 1)),
     })),
 );
 
@@ -307,7 +316,10 @@ const live = computed(() => connected.value && !outbox.offline.value);
                         <div class="min-w-0 flex-1 py-3 pr-2 pl-3">
                             <div class="flex items-start justify-between gap-2">
                                 <span class="font-display text-6xl leading-none font-black">{{ order.number }}</span>
-                                <span v-if="order.cash_open" class="label-caps rounded-full bg-oro px-3 py-1 text-carbone">Bar offen</span>
+                                <span class="flex flex-wrap justify-end gap-1">
+                                    <span v-if="order.pickup_time" class="label-caps rounded-full bg-carbone px-3 py-1 text-crema tabular-nums">Abholung {{ order.pickup_time }}</span>
+                                    <span v-if="order.cash_open" class="label-caps rounded-full bg-oro px-3 py-1 text-carbone">Bar offen</span>
+                                </span>
                             </div>
                             <ul class="mt-2 text-lg leading-snug">
                                 <!-- text first; small pictures at the end, one per piece, as a second check of the quantity -->

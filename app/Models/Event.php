@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EventKind;
 use App\Enums\MenuEdition;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventFactory;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property EventKind $kind
  * @property ?string $location
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
@@ -31,11 +33,21 @@ use Illuminate\Support\Str;
  * @property int $buffer_minutes
  * @property string $display_token
  * @property int $last_pickup_number
+ * @property ?string $pickup_address
+ * @property ?list<int> $pickup_weekdays
+ * @property ?string $pickup_opens_at
+ * @property ?string $pickup_closes_at
+ * @property int $pickup_slot_minutes
+ * @property int $pickup_slot_capacity
+ * @property int $pickup_lead_minutes
+ * @property int $pickup_days_ahead
  */
 #[Fillable([
-    'name', 'slug', 'location', 'starts_on', 'ends_on', 'is_active', 'editions',
+    'name', 'slug', 'kind', 'location', 'starts_on', 'ends_on', 'is_active', 'editions',
     'accepting_orders', 'paused_until', 'pause_message', 'cash_allowed',
     'oven_slots', 'minutes_per_bake', 'buffer_minutes',
+    'pickup_address', 'pickup_weekdays', 'pickup_opens_at', 'pickup_closes_at',
+    'pickup_slot_minutes', 'pickup_slot_capacity', 'pickup_lead_minutes', 'pickup_days_ahead',
 ])]
 class Event extends Model
 {
@@ -62,6 +74,7 @@ class Event extends Model
     protected function casts(): array
     {
         return [
+            'kind' => EventKind::class,
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
             'is_active' => 'boolean',
@@ -73,6 +86,11 @@ class Event extends Model
             'minutes_per_bake' => 'integer',
             'buffer_minutes' => 'integer',
             'last_pickup_number' => 'integer',
+            'pickup_weekdays' => 'array',
+            'pickup_slot_minutes' => 'integer',
+            'pickup_slot_capacity' => 'integer',
+            'pickup_lead_minutes' => 'integer',
+            'pickup_days_ahead' => 'integer',
         ];
     }
 
@@ -90,6 +108,11 @@ class Event extends Model
     public function hasEdition(MenuEdition $edition): bool
     {
         return $this->editions->contains($edition);
+    }
+
+    public function isPickup(): bool
+    {
+        return $this->kind === EventKind::Pickup;
     }
 
     public function isPaused(): bool

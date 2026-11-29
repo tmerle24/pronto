@@ -80,5 +80,16 @@
     "Wir sagen dir zusätzlich Bescheid per :channels.": "We will also let you know via :channels.",
     "Zahlung erneut versuchen": "Try the payment again",
     "Zurück": "Back",
-    "Zurück zur Karte": "Back to the menu"
+    "Zurück zur Karte": "Back to the menu",
+    "Abholung": "Pickup",
+    "Abholtag": "Pickup day",
+    "Abholzeit": "Pickup time",
+    "Heute": "Today",
+    "Morgen": "Tomorrow",
+    "Wann holst du ab?": "When will you pick up?",
+    "Gerade ist keine Abholzeit frei. Schau bald wieder vorbei!": "No pickup time is free right now. Check back soon!",
+    "Wir sagen dir Bescheid, sobald deine Pizza fertig ist.": "We will let you know as soon as your pizza is ready.",
+    "Bitte wähl eine Abholzeit.": "Please choose a pickup time.",
+    "Diese Abholzeit gibt es nicht mehr. Bitte wähl eine andere.": "This pickup time is no longer available. Please choose another one.",
+    "Diese Abholzeit ist leider schon voll. Bitte wähl eine andere.": "Sorry, this pickup time is already full. Please choose another one."
 }

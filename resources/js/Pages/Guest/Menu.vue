@@ -45,10 +45,37 @@ const groups = computed(() => {
 });
 
 const sheetOpen = ref(false);
-const form = useForm({ lines: [], payment_method: 'online' });
+const form = useForm({ lines: [], payment_method: 'online', pickup_at: null });
+
+// pickup events (Al Casa): guest picks day and time before paying
+const isPickup = computed(() => props.event?.kind === 'pickup');
+const cartOvenUnits = computed(() =>
+    props.items.reduce((sum, item) => sum + (cart?.quantities[item.id] ?? 0) * item.oven_units, 0),
+);
+const pickupDays = computed(() => {
+    const days = new Map();
+    for (const slot of props.event?.pickup_slots ?? []) {
+        if (!days.has(slot.day)) days.set(slot.day, { day: slot.day, label: slot.day_label, slots: [] });
+        days.get(slot.day).slots.push({ ...slot, full: slot.free_oven_units < cartOvenUnits.value });
+    }
+    return [...days.values()];
+});
+const pickupDay = ref(null);
+const pickupSlots = computed(() => pickupDays.value.find((d) => d.day === pickupDay.value)?.slots ?? []);
+const pickupReady = computed(() => !isPickup.value || !!form.pickup_at);
+
+function chooseDay(day) {
+    pickupDay.value = day;
+    form.pickup_at = null;
+}
 
 function openCheckout() {
     unlockAudio();
+    if (isPickup.value && !pickupDays.value.some((d) => d.day === pickupDay.value)) {
+        pickupDay.value = pickupDays.value[0]?.day ?? null;
+    }
+    // a slot chosen earlier may be too small for a bigger cart now
+    if (pickupSlots.value.find((s) => s.at === form.pickup_at)?.full !== false) form.pickup_at = null;
     sheetOpen.value = true;
 }
 
@@ -70,7 +97,8 @@ function submit(method) {
             <p class="mt-6 font-script text-3xl text-rosso">Il menù</p>
             <h1 class="font-display text-4xl font-bold">{{ t("Was darf's sein?") }}</h1>
             <p class="mt-1 text-grigio">
-                {{ event.name }}<template v-if="live.open && live.wait"> · {{ t('Wartezeit') }} {{ waitLabel(live.wait) }}</template>
+                {{ event.name }}<template v-if="isPickup && event.pickup_address"> · {{ t('Abholung') }} {{ event.pickup_address }}</template
+                ><template v-else-if="live.open && live.wait"> · {{ t('Wartezeit') }} {{ waitLabel(live.wait) }}</template>
             </p>
 
             <div v-if="!live.open" class="mt-6 rounded-card bg-carbone p-4 text-crema" role="status">
@@ -150,12 +178,50 @@ function submit(method) {
             </div>
 
             <div v-if="sheetOpen" class="fixed inset-0 z-20 flex items-end bg-carbone/50" @click.self="sheetOpen = false">
-                <div class="mx-auto w-full max-w-xl rounded-t-[22px] bg-crema px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true">
+                <div class="mx-auto max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-[22px] bg-crema px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true">
                     <div class="flex items-baseline justify-between">
-                        <h2 class="font-display text-2xl font-bold">{{ t('Wie zahlst du?') }}</h2>
+                        <h2 class="font-display text-2xl font-bold">{{ isPickup ? t('Wann holst du ab?') : t('Wie zahlst du?') }}</h2>
                         <button type="button" class="h-11 px-2 text-grigio underline" @click="sheetOpen = false">{{ t('Zurück') }}</button>
                     </div>
                     <p class="mt-1 text-grigio">{{ t('Summe') }}: <strong class="text-carbone">{{ euro(cart.totalCents.value) }}</strong></p>
+
+                    <template v-if="isPickup">
+                        <p v-if="!pickupDays.length" class="mt-4 rounded-card bg-carbone p-4 font-semibold text-crema" role="status">
+                            {{ t('Gerade ist keine Abholzeit frei. Schau bald wieder vorbei!') }}
+                        </p>
+                        <template v-else>
+                            <div v-if="pickupDays.length > 1" class="mt-4 flex gap-2 overflow-x-auto pb-1" role="tablist" :aria-label="t('Abholtag')">
+                                <button
+                                    v-for="d in pickupDays"
+                                    :key="d.day"
+                                    type="button"
+                                    role="tab"
+                                    :aria-selected="pickupDay === d.day"
+                                    class="h-11 shrink-0 rounded-full px-4 font-semibold whitespace-nowrap"
+                                    :class="pickupDay === d.day ? 'bg-rosso text-white' : 'bg-crema-scuro text-carbone'"
+                                    @click="chooseDay(d.day)"
+                                >
+                                    {{ d.label }}
+                                </button>
+                            </div>
+                            <div class="mt-3 grid grid-cols-4 gap-2" role="radiogroup" :aria-label="t('Abholzeit')">
+                                <button
+                                    v-for="slot in pickupSlots"
+                                    :key="slot.at"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="form.pickup_at === slot.at"
+                                    :disabled="slot.full"
+                                    class="h-11 rounded-xl font-semibold tabular-nums disabled:line-through disabled:opacity-40"
+                                    :class="form.pickup_at === slot.at ? 'bg-carbone text-white' : 'bg-raised text-carbone'"
+                                    @click="form.pickup_at = slot.at"
+                                >
+                                    {{ slot.time }}
+                                </button>
+                            </div>
+                        </template>
+                        <h3 class="label-caps mt-5 text-grigio">{{ t('Wie zahlst du?') }}</h3>
+                    </template>
 
                     <p v-if="form.errors.order" class="mt-3 rounded-card bg-rosso p-3 font-semibold text-white" role="alert">{{ form.errors.order }}</p>
 
@@ -163,7 +229,7 @@ function submit(method) {
                         v-if="event.online_allowed"
                         type="button"
                         class="mt-4 h-14 w-full rounded-full bg-carbone text-lg font-extrabold text-white disabled:opacity-60"
-                        :disabled="form.processing"
+                        :disabled="form.processing || !pickupReady"
                         @click="submit('online')"
                     >
                         {{ t('Online bezahlen') }}
@@ -173,7 +239,7 @@ function submit(method) {
                         v-if="event.cash_allowed"
                         type="button"
                         class="mt-3 h-14 w-full rounded-full border-2 border-carbone text-lg font-bold text-carbone disabled:opacity-60"
-                        :disabled="form.processing"
+                        :disabled="form.processing || !pickupReady"
                         @click="submit('cash')"
                     >
                         {{ t('Bar bei Abholung') }}

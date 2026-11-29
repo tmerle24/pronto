@@ -10,6 +10,8 @@ use App\Services\Orders\OrderLine;
 use App\Services\Orders\OrderRejected;
 use App\Services\Orders\PlaceOrder;
 use App\Services\Payments\OnlinePayments;
+use App\Services\Pickup\PickupSlots;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,6 +25,7 @@ class CheckoutController extends Controller
             'lines.*.id' => ['required', 'integer'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:'.PlaceOrder::MAX_QUANTITY_PER_LINE],
             'payment_method' => ['required', Rule::in([PaymentMethod::Online->value, PaymentMethod::Cash->value])],
+            'pickup_at' => ['nullable', 'date_format:'.PickupSlots::SLOT_FORMAT],
         ]);
 
         $method = PaymentMethod::from($data['payment_method']);
@@ -37,6 +40,7 @@ class CheckoutController extends Controller
                 $method,
                 OrderSource::Qr,
                 app()->getLocale(),
+                pickupAt: $this->parsePickupTime($data['pickup_at'] ?? null),
             );
         } catch (OrderRejected $e) {
             return back()->withErrors(['order' => $e->translated()]);
@@ -45,5 +49,18 @@ class CheckoutController extends Controller
         return $method === PaymentMethod::Online
             ? redirect()->route('guest.order.pay', $order)
             : redirect()->route('guest.order', $order);
+    }
+
+    /**
+     * Example: "2026-12-02 18:30" => 2026-12-02 18:30:00 app time
+     */
+    private function parsePickupTime(?string $pickupTime): ?CarbonImmutable
+    {
+        if ($pickupTime === null) {
+            return null;
+        }
+
+        // "!": unset fields (seconds) are zero, not the current time
+        return CarbonImmutable::createFromFormat('!'.PickupSlots::SLOT_FORMAT, $pickupTime) ?: null;
     }
 }

@@ -38,6 +38,9 @@ final class GuestOrderView
             'total_cents' => $order->total_cents,
             'created_at' => $order->created_at->toIso8601String(),
             'ready_at' => $order->ready_at?->toIso8601String(),
+            'pickup_at' => $order->pickup_at?->toIso8601String(),
+            'pickup_label' => $order->pickup_at === null ? null : PickupDayLabel::make($order->pickup_at).', '.$order->pickup_at->format('H:i'),
+            'pickup_address' => $order->event->pickup_address,
             // which channels will ring, never the contact data
             'channels' => $order->notificationSubscriptions()
                 ->whereIn('status', [NotificationStatus::Active, NotificationStatus::Sent])

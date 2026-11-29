@@ -25,6 +25,8 @@ final class TeamOrderView
             'source' => $order->source->value,
             'total_cents' => $order->total_cents,
             'queued_at' => $order->queued_at?->toIso8601String(),
+            'pickup_at' => $order->pickup_at?->toIso8601String(),
+            'pickup_time' => $order->pickup_at?->format('H:i'),
             'started_at' => $order->started_at?->toIso8601String(),
             'ready_at' => $order->ready_at?->toIso8601String(),
             'customer_notified_at' => $order->customer_notified_at?->toIso8601String(),

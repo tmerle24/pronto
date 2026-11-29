@@ -12,6 +12,8 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\Payments\CardTerminal;
 use App\Services\Payments\PaymentGateway;
+use App\Services\Pickup\PickupSlots;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,6 +38,7 @@ class PlaceOrder
         private readonly OrderQueue $queue,
         private readonly OrderPayments $orderPayments,
         private readonly CardTerminal $terminal,
+        private readonly PickupSlots $pickupSlots,
     ) {}
 
     /**
@@ -50,11 +53,19 @@ class PlaceOrder
         ?User $user = null,
         // counter only: handed over the counter right away, skips the queue
         bool $handedOver = false,
+        // pickup events (guest orders): chosen slot start
+        ?CarbonImmutable $pickupAt = null,
     ): Order {
         $this->guard($event, $method, $source, $lines);
+        $this->guardPickupTime($event, $source, $pickupAt);
         $items = $this->resolveItems($event, $lines);
+        $ovenUnits = $this->getOvenUnits($lines, $items);
 
-        $order = DB::transaction(function () use ($event, $lines, $items, $method, $source, $locale, $user, $handedOver): Order {
+        $order = DB::transaction(function () use ($event, $lines, $items, $ovenUnits, $method, $source, $locale, $user, $handedOver, $pickupAt): Order {
+            if ($pickupAt !== null) {
+                $this->reservePickupSlot($event, $pickupAt, $ovenUnits);
+            }
+
             $order = new Order([
                 'event_id' => $event->id,
                 'public_token' => Str::random(40),
@@ -66,10 +77,10 @@ class PlaceOrder
                 'locale' => $locale,
                 'created_by_user_id' => $user?->id,
             ]);
+            $order->pickup_at = $pickupAt;
             $order->save();
 
             $total = 0;
-            $units = 0.0;
             $overrides = [];
             foreach ($lines as $line) {
                 $item = $items[$line->menuItemId];
@@ -88,7 +99,6 @@ class PlaceOrder
                     'quantity' => $line->quantity,
                 ]);
                 $total += ($price + $item->deposit_cents) * $line->quantity;
-                $units += (float) $item->oven_units * $line->quantity;
             }
 
             if ($method === PaymentMethod::TapToPay && $total < self::MIN_TAP_TO_PAY_CENTS) {
@@ -96,7 +106,7 @@ class PlaceOrder
             }
 
             $order->total_cents = $total;
-            $order->oven_units = number_format($units, 2, '.', '');
+            $order->oven_units = number_format($ovenUnits, 2, '.', '');
             $order->save();
 
             $order->events()->create([
@@ -105,7 +115,8 @@ class PlaceOrder
                 // handed_over: read again when a later payment finishes the order (Tap to Pay)
                 'meta' => ['method' => $method->value, 'source' => $source->value, 'total_cents' => $total]
                     + ($handedOver && $source === OrderSource::Counter ? ['handed_over' => true] : [])
-                    + ($overrides !== [] ? ['custom_prices' => $overrides] : []),
+                    + ($overrides !== [] ? ['custom_prices' => $overrides] : [])
+                    + ($pickupAt !== null ? ['pickup_at' => $pickupAt->format(PickupSlots::SLOT_FORMAT)] : []),
             ]);
 
             return $order;
@@ -157,6 +168,50 @@ class PlaceOrder
                 throw new OrderRejected('Ungültige Bestellung.');
             }
         }
+    }
+
+    /**
+     * Guests of a pickup event choose a time, the counter and market orders never do.
+     */
+    private function guardPickupTime(Event $event, OrderSource $source, ?CarbonImmutable $pickupAt): void
+    {
+        $needsPickupTime = $event->isPickup() && $source === OrderSource::Qr;
+        if ($needsPickupTime && $pickupAt === null) {
+            throw new OrderRejected('Bitte wähl eine Abholzeit.');
+        }
+        if (! $needsPickupTime && $pickupAt !== null) {
+            throw new OrderRejected('Ungültige Bestellung.');
+        }
+    }
+
+    /**
+     * Event row lock: two guests never book the last room of a slot at the same time.
+     */
+    private function reservePickupSlot(Event $event, CarbonImmutable $pickupAt, float $ovenUnits): void
+    {
+        Event::query()->lockForUpdate()->findOrFail($event->id);
+
+        $slot = $this->pickupSlots->findSlot($event, $pickupAt, CarbonImmutable::now());
+        if ($slot === null) {
+            throw new OrderRejected('Diese Abholzeit gibt es nicht mehr. Bitte wähl eine andere.');
+        }
+        if (! $slot->hasRoomFor($ovenUnits)) {
+            throw new OrderRejected('Diese Abholzeit ist leider schon voll. Bitte wähl eine andere.');
+        }
+    }
+
+    /**
+     * @param  list<OrderLine>  $lines
+     * @param  array<int, MenuItem>  $items
+     */
+    private function getOvenUnits(array $lines, array $items): float
+    {
+        $ovenUnits = 0.0;
+        foreach ($lines as $line) {
+            $ovenUnits += (float) $items[$line->menuItemId]->oven_units * $line->quantity;
+        }
+
+        return $ovenUnits;
     }
 
     /**

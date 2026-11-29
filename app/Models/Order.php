@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $stripe_payment_intent_id
  * @property ?int $created_by_user_id
  * @property ?CarbonImmutable $queued_at
+ * @property ?CarbonImmutable $pickup_at
  * @property ?CarbonImmutable $started_at
  * @property ?CarbonImmutable $ready_at
  * @property ?CarbonImmutable $picked_up_at
@@ -69,6 +70,7 @@ class Order extends Model
             'total_cents' => 'integer',
             'oven_units' => 'decimal:2',
             'queued_at' => 'immutable_datetime',
+            'pickup_at' => 'immutable_datetime',
             'started_at' => 'immutable_datetime',
             'ready_at' => 'immutable_datetime',
             'picked_up_at' => 'immutable_datetime',
@@ -115,8 +117,19 @@ class Order extends Model
     {
         $query->whereNotNull('queued_at')
             ->whereIn('status', [OrderStatus::New, OrderStatus::InProgress, OrderStatus::Ready])
-            ->orderBy('queued_at')
+            // pickup orders by pickup time, market orders by arrival
+            ->orderByRaw('coalesce(pickup_at, queued_at)')
             ->orderBy('id');
+    }
+
+    /**
+     * Without pickup time (market) or picked up by then, e.g. hides pickup orders for later days.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeDueBy(Builder $query, CarbonImmutable $until): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('pickup_at')->orWhere('pickup_at', '<=', $until));
     }
 
     public function isQueued(): bool

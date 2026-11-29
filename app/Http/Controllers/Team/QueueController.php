@@ -13,6 +13,7 @@ use App\Services\Orders\TransitionResult;
 use App\Services\WaitTime\EventWaitTimes;
 use App\Support\EventStatusView;
 use App\Support\TeamOrderView;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -104,6 +105,7 @@ class QueueController extends Controller
         return array_values(Order::query()
             ->where('event_id', $event->id)
             ->inQueue()
+            ->dueBy(CarbonImmutable::now()->endOfDay())
             ->with('items.menuItem')
             ->get()
             ->map(fn (Order $order) => TeamOrderView::make($order))
