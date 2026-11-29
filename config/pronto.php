@@ -15,6 +15,13 @@ return [
         'retention_hours' => 24,
     ],
 
+    // team mailbox for new guest orders of events with "notify_team_by_email" (e.g. Al Casa)
+    'order_mail' => [
+        'to' => env('ORDER_MAIL_TO'),
+        // hard cap per day, protects the mailbox against loops
+        'daily_limit' => (int) env('ORDER_MAIL_DAILY_LIMIT', 200),
+    ],
+
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),

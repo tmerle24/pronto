@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * @property ?CarbonImmutable $paused_until
  * @property ?string $pause_message
  * @property bool $cash_allowed
+ * @property bool $notify_team_by_email
  * @property int $oven_slots
  * @property int $minutes_per_bake
  * @property int $buffer_minutes
@@ -44,7 +45,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'name', 'slug', 'kind', 'location', 'starts_on', 'ends_on', 'is_active', 'editions',
-    'accepting_orders', 'paused_until', 'pause_message', 'cash_allowed',
+    'accepting_orders', 'paused_until', 'pause_message', 'cash_allowed', 'notify_team_by_email',
     'oven_slots', 'minutes_per_bake', 'buffer_minutes',
     'pickup_address', 'pickup_weekdays', 'pickup_opens_at', 'pickup_closes_at',
     'pickup_slot_minutes', 'pickup_slot_capacity', 'pickup_lead_minutes', 'pickup_days_ahead',
@@ -82,6 +83,7 @@ class Event extends Model
             'accepting_orders' => 'boolean',
             'paused_until' => 'immutable_datetime',
             'cash_allowed' => 'boolean',
+            'notify_team_by_email' => 'boolean',
             'oven_slots' => 'integer',
             'minutes_per_bake' => 'integer',
             'buffer_minutes' => 'integer',

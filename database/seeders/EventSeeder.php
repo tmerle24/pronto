@@ -39,6 +39,7 @@ class EventSeeder extends Seeder
             'oven_slots' => 2,
             'minutes_per_bake' => 4,
             'buffer_minutes' => 3,
+            'notify_team_by_email' => true,
             'pickup_address' => 'Birkenstr. 19, 61440 Oberursel',
             'pickup_weekdays' => [3, 4, 5, 6, 7],
             'pickup_opens_at' => '18:00',

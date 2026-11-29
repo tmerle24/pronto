@@ -43,6 +43,8 @@ class EventForm
                 Section::make('Bestellungen')->columns(2)->schema([
                     Toggle::make('accepting_orders')->label('Bestellannahme an')->default(true),
                     Toggle::make('cash_allowed')->label('Bar bei Abholung erlaubt')->default(true),
+                    Toggle::make('notify_team_by_email')->label('Neue Bestellungen per E-Mail ans Team')
+                        ->helperText('Für Abholung sinnvoll, wenn niemand am Tablet steht.'),
                     TextInput::make('pause_message')->label('Hinweis bei Pause')->maxLength(160)->columnSpanFull(),
                 ]),
                 Section::make('Abholung')->columns(3)
