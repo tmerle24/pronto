@@ -264,7 +264,7 @@ server {
 
     location ^~ /build/ {
         add_header Cache-Control "public, max-age=31536000, immutable" always;
-        access_log off;
+        # Bewusst geloggt: der Aktivitäts-Monitor erkennt Menschen an CSS/JS-Abrufen.
         try_files \$uri =404;
     }
 
